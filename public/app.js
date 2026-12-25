@@ -96,7 +96,7 @@ function startRec(){
    var b=new Blob(recChunks,{type:(rec&&rec.mimeType)||'audio/webm'});
    rec=null;
    if(dur<1||b.size<600){toast('التسجيل قصير جداً');return}
-   var fr=new FileReader();fr.onload=function(){send({aud:fr.result,dur:dur})};fr.readAsDataURL(b)};
+   var fr=new FileReader();fr.onload=function(){if(String(fr.result).length>1200000){toast('التسجيل طويل جداً، جرّب أقصر');return}send({aud:fr.result,dur:dur})};fr.readAsDataURL(b)};
   rec.start();var mc=$('mic');if(mc)mc.className='ic rec';
  }).catch(function(){toast('محتاج إذن الميكروفون')})}
 function stopRec(){var mc=$('mic');if(mc)mc.className='ic';if(rec&&rec.state!=='inactive')rec.stop()}
