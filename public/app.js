@@ -28,7 +28,7 @@ function shrink(f,cb){if(!f)return;var im=new Image();im.onload=function(){var k
 function hue(n){var h=0,s=String(n||'?');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 function av(p,cls){p=p||{};var n=p.name||'?';if(p.avatar)return '<img class="av '+(cls||'')+'" src="'+p.avatar+'" alt="">';if(p.group)return '<span class="av '+(cls||'')+'" style="background:hsl('+hue(n)+',52%,48%)"><svg viewBox="0 0 24 24" style="width:56%;height:56%;fill:#fff"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7 2-7 4.5V20h14v-2.5C16 15 13 13 9 13zm8.5-4.5V6h-2v2.5H13v2h2.5V13h2v-2.5H20v-2h-2.5z"/></svg></span>';return '<span class="av '+(cls||'')+'" style="background:hsl('+hue(n)+',62%,52%)">'+esc(n.charAt(0))+'</span>'}
 function other(c){return c.members.filter(function(m){return m!==S.me})[0]}
-function title(c){return c.group?c.name:(S.people[other(c)]||{name:'؟'}).name}
+function title(c){return (c.group?c.name:(S.people[other(c)]||{name:'؟'}).name)+(c.chan?' · قناة':'')}
 function hm(t){var d=new Date(t),h=d.getHours(),m=d.getMinutes();return(h<10?'0':'')+h+':'+(m<10?'0':'')+m}
 function when(t){var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return hm(t);var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return'أمس';return d.getDate()+'/'+(d.getMonth()+1)}
 function row(p,sub,time,attr,extra){return '<div class="row" '+(attr||'')+'>'+av(p)+'<div class="txt"><div class="l1"><b>'+esc(p.name)+'</b>'+(time?'<time>'+esc(time)+'</time>':'')+'</div><div class="l2"><span class="prev">'+esc(sub)+'</span></div></div>'+(extra||'')+'</div>'}
@@ -109,10 +109,10 @@ function reactSheet(id){var it=['👍','❤️','😂','😮','😢','🙏'].map
  sheet('تفاعل',it)}
 function view(){
 var c=S.chats.filter(function(x){return x.id===cur})[0];
-$('bar').hidden=!c;$('app').className=c?'open':'';
+$('bar').hidden=!c||!!(c&&c.chan&&c.owner!==S.me);$('app').className=c?'open':'';
 if(!c){$('head').innerHTML='<b style="padding:0 12px">zyroapp</b>';$('msgs').innerHTML='<div class="placeholder">اختار محادثة من القائمة</div>';return}
 var o=other(c),p=c.group?{name:c.name,group:1}:(S.people[o]||{name:'؟'});
-var sub=c.group?(c.members.length+' أعضاء'):(S.blocked.indexOf(o)>-1?'محظور':'آخر ظهور مؤخراً');
+var sub=c.chan?('قناة · '+c.members.length+' مشترك'):(c.group?(c.members.length+' أعضاء'):(S.blocked.indexOf(o)>-1?'محظور':'آخر ظهور مؤخراً'));
 var h='<button class="ic" id="back" data-a="back" aria-label="رجوع">'+I.back+'</button>'+
  '<div class="hinfo">'+av(p,'sm')+'<div class="htxt"><b>'+esc(title(c))+'</b><small class="'+(S.blocked.indexOf(o)>-1?'':'on')+'">'+esc(sub)+'</small></div></div>';
 if(!c.group)h+='<button class="ic" data-a="voice" data-x="'+esc(o)+'" aria-label="مكالمة">'+I.phone+'</button>'+
@@ -165,6 +165,8 @@ more:function(){var c=S.chats.filter(function(x){return x.id===cur})[0];if(!c)re
  else{var b=S.blocked.indexOf(o)>-1;it.push({label:b?'فك الحظر':'حظر '+((S.people[o]||{}).name||''),a:b?'unblock':'block',x:o,danger:!b});it.push({label:'مسح الرسايل القديمة',a:'noop'})}
  sheet('خيارات المحادثة',it)},
 noop:function(){},
+newChat:function(){sheet('جديد',[{label:'جروب جديد',a:'group'},{label:'قناة جديدة',a:'chan'}])},
+chan:function(){sheetInput('اسم القناة','مثال: أخبار التقنية',function(n){act('chan',{name:n}).then(function(j){if(j&&j.id){cur=j.id;view()}})})},
 group:function(){sheetInput('اسم الجروب','مثال: الأصحاب',function(n){sheetInput('يوزرات أصدقائك','بينها فاصلة',function(m){act('group',{name:n,members:m.split(/[,،\s]+/)})})})},
 add:function(x){sheetInput('إضافة عضو','يوزر الصديق',function(u){act('add',{chat:x,user:u.toLowerCase()})})},
 leave:function(x){sheet('الخروج من الجروب',[{label:'متأكد؟ اخرج',a:'leaveYes',x:x,danger:true}])},
