@@ -55,7 +55,9 @@ sync(b,me){const sig=signals.get(me)||[];signals.delete(me);if(b.v===ver)return{
  db.statuses=db.statuses.filter(s=>Date.now()-s.time<864e5);
  return{v:ver,signals:sig,me,open:u.open,friends:u.friends,requests:u.requests,blocked:u.blocked,people,
  chats:chats.map(c=>Object.assign({},c,{msgs:c.msgs.filter(m=>!u.blocked.includes(m.from)).slice(-100)})),
- statuses:db.statuses.filter(s=>s.from===me||(u.friends.includes(s.from)&&!blocked(me,s.from)))}},
+ statuses:db.statuses.filter(s=>s.from===me||(u.friends.includes(s.from)&&!blocked(me,s.from))).map(s=>s.from===me
+  ?{id:s.id,from:s.from,text:s.text,img:s.img,time:s.time,seenCount:(s.seen||[]).length}
+  :{id:s.id,from:s.from,text:s.text,img:s.img,time:s.time,seenByMe:(s.seen||[]).indexOf(me)>-1})}},
 profile(b,me){const u=user(me);if(b.name)u.name=txt(b.name,30);if(b.avatar)u.avatar=img(b.avatar);if(typeof b.open==='boolean')u.open=b.open;save()},
 friend(b,me){const n=txt(b.user,20).toLowerCase(),u=user(n),mine=user(me);
  if(!u||n===me||blocked(me,n))fail('ما تقدر ترسل لهذا اليوزر');if(mine.friends.includes(n))fail('هو صديقك من قبل');
@@ -74,7 +76,9 @@ send(b,me){const c=chat(me,b.chat);if(c.chan&&c.owner!==me)fail('القنوات:
  const rp=b.reply&&c.msgs.some(x=>x.id===b.reply)?b.reply:null;
  c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),aud:a||undefined,dur:a?Math.max(0,Math.min(600,Number(b.dur)||0)):undefined,reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
-status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
+status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({id:crypto.randomBytes(6).toString('hex'),from:me,text:t,img:i,time:Date.now(),seen:[]});save()},
+statusSeen(b,me){const f=txt(b.from,20).toLowerCase();if(f!==me&&!user(me).friends.includes(f))return;
+ let n=0;db.statuses.forEach(s=>{if(s.from!==f)return;s.seen=s.seen||[];if(s.seen.indexOf(me)<0){s.seen.push(me);n++}});if(n)save();return{seen:n}},
 fwd(b,me){const src=chat(me,b.chat),dst=chat(me,b.to);const m=src.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
  if(!m.text&&!m.img)return;
  dst.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:m.text,img:m.img,time:Date.now(),fwd:(user(m.from)||{name:m.from}).name||m.from});
