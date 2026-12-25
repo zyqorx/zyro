@@ -144,6 +144,14 @@ html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
 #pinbar .pbt span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pinbar button{color:var(--muted);font-size:15px;padding:0 4px}
 .m .fw{display:block;font-size:12.5px;color:var(--accent);margin-bottom:2px;font-weight:600}
+.m .vm{display:flex;align-items:center;gap:9px;min-width:172px;padding:2px 0}
+.m .vm .pl{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.m .vm .pl svg{width:15px;height:15px;fill:#fff}
+.m .vm .track{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,.18);overflow:hidden;display:block}
+.m .vm .fill{display:block;height:100%;width:0;background:var(--accent);transition:width .15s linear}
+.m .vm .dur{font-size:11.5px;color:var(--muted);min-width:30px;text-align:center}
+#mic.rec{color:#e5484d}
+#mic.rec svg{fill:#e5484d}
 .m .rx{display:inline-flex;align-items:center;gap:2px;font-size:12px;line-height:1;background:rgba(0,0,0,.10);border-radius:10px;padding:3px 6px}
 .m .rx.on{background:rgba(58,155,217,.30)}
 html[data-dark] .m .rx{background:rgba(255,255,255,.12)}
