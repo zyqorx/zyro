@@ -10,26 +10,26 @@ if(!DBURL&&fs.existsSync(DB)){try{db=JSON.parse(fs.readFileSync(DB,'utf8'))}catc
 const tokens=new Map(),signals=new Map();let ver=1,timer;
 
 async function initStore(){
-  if(!DBURL){console.log('storage: data.json (no DATABASE_URL)');return}
-  const {Pool}=require('pg');
-  pool=new Pool({connectionString:DBURL,ssl:{rejectUnauthorized:false},max:3});
-  await pool.query('create table if not exists zyro_state (id int primary key, doc jsonb not null, updated timestamptz not null default now())');
-  const r=await pool.query('select doc from zyro_state where id=1');
-  if(r.rows.length&&r.rows[0].doc)db=r.rows[0].doc;
-  console.log('storage: postgres, loaded',Object.keys(db.users||{}).length,'users');
+ if(!DBURL){console.log('storage: data.json (no DATABASE_URL)');return}
+ const {Pool}=require('pg');
+ pool=new Pool({connectionString:DBURL,ssl:{rejectUnauthorized:false},max:3});
+ await pool.query('create table if not exists zyro_state (id int primary key, doc jsonb not null, updated timestamptz not null default now())');
+ const r=await pool.query('select doc from zyro_state where id=1');
+ if(r.rows.length&&r.rows[0].doc)db=r.rows[0].doc;
+ console.log('storage: postgres, loaded',Object.keys(db.users||{}).length,'users');
 }
 
 function save(){
-  ver++;clearTimeout(timer);
-  timer=setTimeout(()=>{
-    const snap=JSON.stringify(db);
-    if(pool){
-      pool.query('insert into zyro_state (id,doc,updated) values (1,$1::jsonb,now()) on conflict (id) do update set doc=excluded.doc, updated=now()',[snap])
-        .catch(e=>console.error('save failed:',e.message));
-      return;
-    }
-    try{fs.writeFileSync(DB+'.tmp',snap);fs.renameSync(DB+'.tmp',DB)}catch(e){console.error('save failed:',e.message)}
-  },300);
+ ver++;clearTimeout(timer);
+ timer=setTimeout(()=>{
+ const snap=JSON.stringify(db);
+ if(pool){
+ pool.query('insert into zyro_state (id,doc,updated) values (1,$1::jsonb,now()) on conflict (id) do update set doc=excluded.doc, updated=now()',[snap])
+ .catch(e=>console.error('save failed:',e.message));
+ return;
+ }
+ try{fs.writeFileSync(DB+'.tmp',snap);fs.renameSync(DB+'.tmp',DB)}catch(e){console.error('save failed:',e.message)}
+ },300);
 }
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const user=n=>has(db.users,n)?db.users[n]:null;
@@ -73,23 +73,79 @@ del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from=
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
 signal(b,me){const n=b.to;if(!user(n)||!user(me).friends.includes(n)||blocked(me,n))fail('الاتصال للأصدقاء فقط');const q=signals.get(n)||[];q.push({from:me,data:b.data});signals.set(n,q.slice(-10))}
 };
+// ---- Google sign-in (OAuth 2.0, no packages) ----
+const https=require('https');
+const GID=process.env.GOOGLE_CLIENT_ID||'',GSEC=process.env.GOOGLE_CLIENT_SECRET||'';
+const BASE=(process.env.RENDER_EXTERNAL_URL||'https://zyro-4jah.onrender.com').replace(/\/$/,'');
+const GREDIR=BASE+'/api/google/callback';
+function gsig(nonce){return crypto.createHmac('sha256',GSEC||'zyro-google').update(nonce).digest('hex').slice(0,32)}
+function gstate(){const n=crypto.randomBytes(12).toString('hex');return n+'.'+gsig(n)}
+function gcheck(s){s=String(s||'');const i=s.indexOf('.');if(i<1)return false;
+ const n=s.slice(0,i),sig=s.slice(i+1),want=gsig(n);
+ return sig.length===want.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(want))}
+function gpost(host,pathname,body){return new Promise((resolve,reject)=>{
+ const r=https.request({hostname:host,path:pathname,method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Content-Length':Buffer.byteLength(body)}},res=>{
+  let out='';res.on('data',d=>out+=d);res.on('end',()=>{try{resolve(JSON.parse(out))}catch(e){reject(new Error('token endpoint: '+out.slice(0,160)))}})});
+ r.on('error',reject);r.write(body);r.end()})}
+function jwtd(t){const p=String(t||'').split('.');if(p.length<2)return null;
+ try{return JSON.parse(Buffer.from(p[1].replace(/-/g,'+').replace(/_/g,'/'),'base64').toString('utf8'))}catch(e){return null}}
+function uniqUser(email){
+ let b=String(email||'').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g,'').replace(/^[^a-z]+/,'');
+ if(b.length<3)b='user'+crypto.randomBytes(2).toString('hex');
+ b=b.slice(0,14);let n=b,i=1;
+ while(user(n)){const s=String(i++);n=(b.slice(0,20-s.length)+s)}
+ return n}
+function googleUser(p){
+ db.gsub=db.gsub||{};
+ let n=db.gsub[p.sub];
+ if(n&&user(n))return n;
+ const em=String(p.email||'').toLowerCase();
+ for(const k in db.users){if(db.users[k].email&&db.users[k].email===em){db.users[k].google=p.sub;db.gsub[p.sub]=k;save();return k}}
+ n=uniqUser(em);
+ const salt=crypto.randomBytes(12).toString('hex');
+ db.users[n]={salt,pass:hash(crypto.randomBytes(16).toString('hex'),salt),name:txt(p.name||n,30),avatar:'',open:true,friends:[],requests:[],blocked:[],google:p.sub,email:em,gname:txt(p.name||'',30)};
+ db.gsub[p.sub]=n;save();return n}
+
 const types={'.html':'text/html; charset=utf-8','.json':'application/json','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png'};
 const server=http.createServer((req,res)=>{
  const send=(c,o)=>{res.writeHead(c,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(o))};
  if(req.method==='POST'&&req.url.startsWith('/api/')){let body='';
-  req.on('data',d=>{body+=d;if(body.length>2e6)req.destroy()});
-  req.on('end',()=>{try{const name=req.url.slice(5),b=JSON.parse(body||'{}');if(!has(api,name))return send(404,{});
-   const me=tokens.get(b.token);if(name!=='login'&&name!=='register'&&!me)return send(401,{error:'سجّل دخولك'});
-   send(200,api[name](b,me)||{})}catch(e){send(400,{error:e.user?e.message:'طلب غير صالح'})}});return}
+ req.on('data',d=>{body+=d;if(body.length>2e6)req.destroy()});
+ req.on('end',()=>{try{const name=req.url.slice(5),b=JSON.parse(body||'{}');if(!has(api,name))return send(404,{});
+ const me=tokens.get(b.token);if(name!=='login'&&name!=='register'&&!me)return send(401,{error:'سجّل دخولك'});
+ send(200,api[name](b,me)||{})}catch(e){send(400,{error:e.user?e.message:'طلب غير صالح'})}});return}
+ const gurl=req.url.split('?')[0];
+ if(req.method==='GET'&&gurl==='/api/google/start'){
+  if(!GID||!GSEC)return send(500,{error:'Google sign-in is not configured'});
+  const q=new URLSearchParams({client_id:GID,redirect_uri:GREDIR,response_type:'code',scope:'openid email profile',state:gstate(),prompt:'select_account'});
+  res.writeHead(302,{Location:'https://accounts.google.com/o/oauth2/v2/auth?'+q.toString()});return res.end();
+ }
+ if(req.method==='GET'&&gurl==='/api/google/callback'){
+  const q=new URLSearchParams(req.url.split('?')[1]||'');
+  const back=m=>{res.writeHead(302,{Location:'/'+(m?'?gerr='+encodeURIComponent(m):'')});res.end()};
+  const code=q.get('code');
+  if(q.get('error')||!code)return back('تم إلغاء الدخول بجوجل');
+  if(!gcheck(q.get('state')))return back('طلب غير صالح');
+  const body=new URLSearchParams({code:code,client_id:GID,client_secret:GSEC,redirect_uri:GREDIR,grant_type:'authorization_code'}).toString();
+  gpost('oauth2.googleapis.com','/token',body).then(t=>{
+   if(!t.id_token)throw new Error(t.error_description||t.error||'no id_token');
+   const p=jwtd(t.id_token);
+   if(!p||!p.sub)throw new Error('bad id_token');
+   const n=googleUser(p);
+   res.writeHead(302,{Location:'/#gt='+login(n).token});res.end();
+  }).catch(e=>{console.error('google callback failed:',e.message);back('تعذر الدخول بجوجل')});
+  return;
+ }
  const f=path.basename(req.url.split('?')[0])||'index.html',p=path.join(__dirname,'public',f);
  if(!fs.existsSync(p))return send(404,{});res.writeHead(200,{'Content-Type':types[path.extname(f)]||'text/plain'});fs.createReadStream(p).pipe(res);
 });
 
 async function boot(){
-  for(let i=0;i<3;i++){
-    try{await initStore();break}
-    catch(e){console.error('db init failed (try '+(i+1)+'):',e.message);await new Promise(r=>setTimeout(r,2000))}
-  }
-  server.listen(PORT,()=>console.log('zyroapp: http://localhost:'+PORT));
+ for(let i=0;i<3;i++){
+ try{await initStore();break}
+ catch(e){console.error('db init failed (try '+(i+1)+'):',e.message);await new Promise(r=>setTimeout(r,2000))}
+ }
+ server.listen(PORT,()=>console.log('zyroapp: http://localhost:'+PORT));
 }
 boot();
+
