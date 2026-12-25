@@ -101,7 +101,8 @@ const GID=process.env.GOOGLE_CLIENT_ID||'',GSEC=process.env.GOOGLE_CLIENT_SECRET
 const BASE=(process.env.RENDER_EXTERNAL_URL||'https://zyro-4jah.onrender.com').replace(/\/$/,'');
 const GREDIR=BASE+'/api/google/callback';
 function gsig(nonce){return crypto.createHmac('sha256',GSEC||'zyro-google').update(nonce).digest('hex').slice(0,32)}
-function gstate(){const n=crypto.randomBytes(12).toString('hex');return n+'.'+gsig(n)}
+function gstate(app){const n=crypto.randomBytes(12).toString('hex')+(app?'1':'0');return n+'.'+gsig(n)}
+function gapp(s){const i=String(s||'').indexOf('.');return i>0&&s.charAt(i-1)==='1'}
 function gcheck(s){s=String(s||'');const i=s.indexOf('.');if(i<1)return false;
  const n=s.slice(0,i),sig=s.slice(i+1),want=gsig(n);
  return sig.length===want.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(want))}
@@ -139,12 +140,14 @@ const server=http.createServer((req,res)=>{
  const gurl=req.url.split('?')[0];
  if(req.method==='GET'&&gurl==='/api/google/start'){
   if(!GID||!GSEC)return send(500,{error:'Google sign-in is not configured'});
-  const q=new URLSearchParams({client_id:GID,redirect_uri:GREDIR,response_type:'code',scope:'openid email profile',state:gstate(),prompt:'select_account'});
+  const wantApp=new URLSearchParams(req.url.split('?')[1]||'').get('app')==='1';
+  const q=new URLSearchParams({client_id:GID,redirect_uri:GREDIR,response_type:'code',scope:'openid email profile',state:gstate(wantApp),prompt:'select_account'});
   res.writeHead(302,{Location:'https://accounts.google.com/o/oauth2/v2/auth?'+q.toString()});return res.end();
  }
  if(req.method==='GET'&&gurl==='/api/google/callback'){
   const q=new URLSearchParams(req.url.split('?')[1]||'');
-  const back=m=>{res.writeHead(302,{Location:'/'+(m?'?gerr='+encodeURIComponent(m):'')});res.end()};
+  const toApp=gapp(q.get('state'));
+  const back=m=>{const loc=toApp?('zyroapp://auth#gerr='+encodeURIComponent(m||'')):('/'+(m?'?gerr='+encodeURIComponent(m):''));res.writeHead(302,{Location:loc});res.end()};
   const code=q.get('code');
   if(q.get('error')||!code)return back('تم إلغاء الدخول بجوجل');
   if(!gcheck(q.get('state')))return back('طلب غير صالح');
@@ -154,7 +157,7 @@ const server=http.createServer((req,res)=>{
    const p=jwtd(t.id_token);
    if(!p||!p.sub)throw new Error('bad id_token');
    const n=googleUser(p);
-   res.writeHead(302,{Location:'/#gt='+login(n).token});res.end();
+   const tok2=login(n).token;res.writeHead(302,{Location:toApp?('zyroapp://auth#gt='+tok2):('/#gt='+tok2)});res.end();
   }).catch(e=>{console.error('google callback failed:',e.message);back('تعذر الدخول بجوجل')});
   return;
  }
