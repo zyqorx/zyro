@@ -1,0 +1,64 @@
+name: build-windows-exe
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "electron/**"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows-exe
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install build tools
+        working-directory: electron
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows exe (Electron 22, Windows 7+)
+        working-directory: electron
+        run: npx electron-builder --win --publish never
+
+      - name: Show artifacts
+        working-directory: electron
+        run: dir dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: zyroapp 1.0.0 - Windows 7, 8, 10, 11
+          body: |
+            zyroapp for Windows, built with Electron 22 (the last version that still runs on Windows 7 and 8).
+
+            Download and run one file:
+            - `zyroapp-1.0.0-portable-x64.exe` - 64-bit Windows 10 or 11, and 64-bit Windows 7 or 8. Just double-click it, nothing gets installed.
+            - `zyroapp-1.0.0-portable-ia32.exe` - 32-bit Windows 7, 8, 10 or 11. Same thing, for older 32-bit machines.
+            - `zyroapp-1.0.0-setup-x64.exe` - normal installer with a Start menu shortcut, if you prefer that.
+
+            The window opens the live app at https://zyro-4jah.onrender.com, so it shows the same accounts and messages as the site.
+
+            The file is not code-signed, so Windows SmartScreen may warn the first time. Choose "More info" then "Run anyway".
+          files: |
+            electron/dist/zyroapp-*-portable-x64.exe
+            electron/dist/zyroapp-*-portable-ia32.exe
+            electron/dist/zyroapp-*-setup-x64.exe
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
