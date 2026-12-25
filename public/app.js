@@ -75,6 +75,11 @@ function last(c){var m=c.msgs[c.msgs.length-1];return m?m.time:0}
 $('q').oninput=function(){if(S)list()};
 
 function dayLabel(t){var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return'اليوم';var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return'أمس';return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}
+function rx(m){if(!m.r)return'';var o='';Object.keys(m.r).forEach(function(e){var l=m.r[e]||[];if(!l.length)return;
+ o+='<span class="rx'+(l.indexOf(S.me)>-1?' on':'')+'" data-a="react" data-x="'+m.id+'|'+e+'">'+esc(e)+' '+l.length+'</span>'});
+ return o?('<span class="rxs">'+o+'</span>'):''}
+function reactSheet(id){var it=['👍','❤️','😂','😮','😢','🙏'].map(function(e){return{label:e,a:'react',x:id+'|'+e}});
+ it.push({label:'رد على الرسالة',a:'replyTo',x:id});sheet('تفاعل',it)}
 function view(){
 var c=S.chats.filter(function(x){return x.id===cur})[0];
 $('bar').hidden=!c;$('app').className=c?'open':'';
@@ -97,7 +102,7 @@ c.msgs.forEach(function(m){var me=m.from===S.me,d=new Date(m.time).toDateString(
  if(rp)q='<span class="q"><b>'+esc((S.people[rp.from]||{name:rp.from}).name)+'</b>'+esc((rp.text||'').slice(0,120)||'صورة')+'</span>';
  parts.push('<div class="m'+(me?' me':'')+'" data-mid="'+m.id+'"'+(me?' data-a="del" data-x="'+m.id+'"':'')+'>'+
   (c.group&&!me?'<span class="who">'+esc((S.people[m.from]||{name:m.from}).name)+'</span>':'')+q+
-  (m.img?'<img src="'+m.img+'">':'')+(m.text?esc(m.text):'')+
+  (m.img?'<img src="'+m.img+'">':'')+(m.text?esc(m.text):'')+rx(m)+
   '<span class="t">'+hm(m.time)+(me?' '+I.tick:'')+'</span></div>')});
 box.innerHTML=parts.join('');
 if(end)box.scrollTop=box.scrollHeight;
@@ -135,6 +140,8 @@ group:function(){sheetInput('اسم الجروب','مثال: الأصحاب',fun
 add:function(x){sheetInput('إضافة عضو','يوزر الصديق',function(u){act('add',{chat:x,user:u.toLowerCase()})})},
 leave:function(x){sheet('الخروج من الجروب',[{label:'متأكد؟ اخرج',a:'leaveYes',x:x,danger:true}])},
 leaveYes:function(x){cur=null;act('leave',{chat:x})},
+react:function(x){var p=String(x).split('|');act('react',{chat:cur,id:p[0],emoji:p[1]})},
+replyTo:function(x){startReply(x)},
 del:function(x){sheet('مسح الرسالة',[{label:'متأكد؟ امسحها',a:'delYes',x:x,danger:true}])},
 delYes:function(x){act('del',{chat:cur,id:x})},
 friend:function(){sheetInput('إضافة صديق','يوزر صاحبك',function(u){act('friend',{user:u.toLowerCase()}).then(function(j){if(j)toast('انرسل الطلب')})})},
@@ -164,7 +171,7 @@ function cancelReply(){replyTo=null;if($('replybar'))$('replybar').hidden=true}
 if($('rb-x'))$('rb-x').onclick=cancelReply;
 (function(){var tmr=null;var box=$('msgs');if(!box)return;
  box.addEventListener('pointerdown',function(e){var m=e.target.closest('.m');if(!m||!m.dataset.mid)return;
-  tmr=setTimeout(function(){startReply(m.dataset.mid)},480)});
+  tmr=setTimeout(function(){reactSheet(m.dataset.mid)},480)});
  ['pointerup','pointerleave','pointercancel','pointermove','scroll'].forEach(function(ev){box.addEventListener(ev,function(){clearTimeout(tmr)},true)});})();
 function syncComposer(){var has=!!$('text').value.trim();$('sendbtn').hidden=!has;$('mic').hidden=has}
 $('text').oninput=syncComposer;
