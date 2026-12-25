@@ -68,7 +68,8 @@ group(b,me){const m=(Array.isArray(b.members)?b.members:[]).filter(n=>user(me).f
 add(b,me){const c=chat(me,b.chat);if(!c.group||c.owner!==me)fail('بس صاحب الجروب يضيف');if(!user(me).friends.includes(b.user)||blocked(me,b.user))fail('تقدر تضيف أصدقاءك فقط');if(!c.members.includes(b.user))c.members.push(b.user);save()},
 leave(b,me){const c=chat(me,b.chat);if(!c.group)return;c.members=c.members.filter(x=>x!==me);if(c.owner===me)c.owner=c.members[0];if(!c.members.length)delete db.chats[c.id];save()},
 send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('المحادثة محظورة');const t=txt(b.text),i=img(b.img);if(!t&&!i)return;
- c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now()});c.msgs=c.msgs.slice(-500);save()},
+ const rp=b.reply&&c.msgs.some(x=>x.id===b.reply)?b.reply:null;
+ c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
 signal(b,me){const n=b.to;if(!user(n)||!user(me).friends.includes(n)||blocked(me,n))fail('الاتصال للأصدقاء فقط');const q=signals.get(n)||[];q.push({from:me,data:b.data});signals.set(n,q.slice(-10))}
