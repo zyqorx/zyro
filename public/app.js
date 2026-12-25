@@ -163,7 +163,7 @@ document.addEventListener('click',function(e){
  var f=e.target.closest('[data-f]'),t=e.target.closest('[data-t]'),a=e.target.closest('[data-a]');
  if(f){filter=f.dataset.f;list()}
  else if(t){tab=t.dataset.t;drawer(false);list();if(tab==='chats'&&!cur)view()}
- else if(a){var fn=A[a.dataset.a];if(fn){fn(a.dataset.x);closeSheets()}}
+ else if(a){var fn=A[a.dataset.a];if(fn){closeSheets();fn(a.dataset.x)}}
 });
 document.addEventListener('change',function(e){var k=e.target.dataset.c;if(k){localStorage[k]=e.target.value;theme()}});
 $('drawerBtn').onclick=function(){drawer(true)};
