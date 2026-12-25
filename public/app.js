@@ -79,7 +79,9 @@ function rx(m){if(!m.r)return'';var o='';Object.keys(m.r).forEach(function(e){va
  o+='<span class="rx'+(l.indexOf(S.me)>-1?' on':'')+'" data-a="react" data-x="'+m.id+'|'+e+'">'+esc(e)+' '+l.length+'</span>'});
  return o?('<span class="rxs">'+o+'</span>'):''}
 function reactSheet(id){var it=['👍','❤️','😂','😮','😢','🙏'].map(function(e){return{label:e,a:'react',x:id+'|'+e}});
- it.push({label:'رد على الرسالة',a:'replyTo',x:id});sheet('تفاعل',it)}
+ it.push({label:'رد على الرسالة',a:'replyTo',x:id});
+ it.push({label:'تحويل',a:'forward',x:id});it.push({label:'تثبيت الرسالة',a:'pinMsg',x:id});
+ sheet('تفاعل',it)}
 function view(){
 var c=S.chats.filter(function(x){return x.id===cur})[0];
 $('bar').hidden=!c;$('app').className=c?'open':'';
@@ -92,6 +94,8 @@ if(!c.group)h+='<button class="ic" data-a="voice" data-x="'+esc(o)+'" aria-label
  '<button class="ic" data-a="video" data-x="'+esc(o)+'" aria-label="فيديو">'+I.video+'</button>';
 h+='<button class="ic" data-a="more" aria-label="المزيد">'+I.more+'</button>';
 $('head').innerHTML=h;
+var pb=$('pinbar');
+if(pb){if(c.pin){pb.hidden=false;pb.innerHTML='<span class="pbt"><b>'+esc((S.people[c.pin.from]||{name:c.pin.from}).name)+'</b><span>'+esc(c.pin.text||'صورة')+'</span></span><button data-a="unpinMsg" aria-label="إلغاء التثبيت">✕</button>'}else pb.hidden=true}
 var box=$('msgs'),end=box.scrollHeight-box.scrollTop-box.clientHeight<120;
 if(!c.msgs.length){box.innerHTML='<div class="placeholder">مفيش رسايل. اكتب أول رسالة.</div>';return}
 var parts=[],day='';
@@ -101,7 +105,7 @@ c.msgs.forEach(function(m){var me=m.from===S.me,d=new Date(m.time).toDateString(
  var rp=m.reply?byId[m.reply]:null,q='';
  if(rp)q='<span class="q"><b>'+esc((S.people[rp.from]||{name:rp.from}).name)+'</b>'+esc((rp.text||'').slice(0,120)||'صورة')+'</span>';
  parts.push('<div class="m'+(me?' me':'')+'" data-mid="'+m.id+'"'+(me?' data-a="del" data-x="'+m.id+'"':'')+'>'+
-  (c.group&&!me?'<span class="who">'+esc((S.people[m.from]||{name:m.from}).name)+'</span>':'')+q+
+  (c.group&&!me?'<span class="who">'+esc((S.people[m.from]||{name:m.from}).name)+'</span>':'')+q+(m.fwd?'<span class="fw">محوّل من '+esc(m.fwd)+'</span>':'')+
   (m.img?'<img src="'+m.img+'">':'')+(m.text?esc(m.text):'')+rx(m)+
   '<span class="t">'+hm(m.time)+(me?' '+I.tick:'')+'</span></div>')});
 box.innerHTML=parts.join('');
@@ -141,6 +145,10 @@ add:function(x){sheetInput('إضافة عضو','يوزر الصديق',function(
 leave:function(x){sheet('الخروج من الجروب',[{label:'متأكد؟ اخرج',a:'leaveYes',x:x,danger:true}])},
 leaveYes:function(x){cur=null;act('leave',{chat:x})},
 react:function(x){var p=String(x).split('|');act('react',{chat:cur,id:p[0],emoji:p[1]})},
+forward:function(x){var it=S.chats.map(function(c){return{label:title(c),a:'fwdTo',x:x+'|'+c.id}});sheet('تحويل إلى',it)},
+fwdTo:function(x){var p=String(x).split('|');act('fwd',{chat:cur,id:p[0],to:p[1]}).then(function(j){if(j)toast('اتحوّلت')})},
+pinMsg:function(x){act('pin',{chat:cur,id:x}).then(function(j){if(j!==undefined)toast('اتثبّتت الرسالة')})},
+unpinMsg:function(){act('unpin',{chat:cur})},
 replyTo:function(x){startReply(x)},
 del:function(x){sheet('مسح الرسالة',[{label:'متأكد؟ امسحها',a:'delYes',x:x,danger:true}])},
 delYes:function(x){act('del',{chat:cur,id:x})},
