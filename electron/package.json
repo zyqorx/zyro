@@ -1,0 +1,47 @@
+{
+  "name": "zyroapp-desktop",
+  "version": "1.0.0",
+  "description": "zyroapp for Windows 7, 8, 10 and 11",
+  "author": "zyroapp",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.zyroapp.desktop",
+    "productName": "zyroapp",
+    "copyright": "zyroapp",
+    "directories": {
+      "output": "dist",
+      "buildResources": "."
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        { "target": "portable", "arch": ["x64", "ia32"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "portable": {
+      "artifactName": "zyroapp-${version}-portable-${arch}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "zyroapp-${version}-setup-${arch}.exe"
+    }
+  }
+}
