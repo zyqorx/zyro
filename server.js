@@ -72,6 +72,13 @@ send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('ال
  c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
+fwd(b,me){const src=chat(me,b.chat),dst=chat(me,b.to);const m=src.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
+ if(!m.text&&!m.img)return;
+ dst.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:m.text,img:m.img,time:Date.now(),fwd:(user(m.from)||{name:m.from}).name||m.from});
+ dst.msgs=dst.msgs.slice(-500);save();return{id:dst.id}},
+pin(b,me){const c=chat(me,b.chat);const m=c.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
+ c.pin={id:m.id,text:txt(m.text,140),from:m.from,by:me,time:Date.now()};save()},
+unpin(b,me){const c=chat(me,b.chat);delete c.pin;save()},
 react(b,me){const c=chat(me,b.chat);const m=c.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
  const e=String(b.emoji||'').slice(0,8);if(!e)return;
  m.r=m.r||{};const l=m.r[e]||[];const i=l.indexOf(me);
