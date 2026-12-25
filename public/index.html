@@ -35,6 +35,10 @@ svg{display:block}
 #auth input{height:50px;border-radius:12px;padding:0 16px;background:var(--field);font-size:16px;width:100%}
 #auth .p{height:50px;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;margin-top:4px}
 #auth .ghost{height:48px;color:var(--accent);font-size:15px}
+#auth .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;margin:2px 0}
+#auth .or::before,#auth .or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.10)}
+#auth .gbtn{height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--field);color:var(--text);font-size:15px;font-weight:600}
+#auth .gbtn svg{width:20px;height:20px;flex:none}
 
 /* ---------- shell ---------- */
 #app{display:flex;height:100%}
@@ -201,6 +205,8 @@ html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
     <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password" required>
     <div id="autherr" class="errline"></div>
     <button class="p" type="submit">دخول</button>
+    <div class="or"><span>أو</span></div>
+    <button type="button" id="gbtn" class="gbtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.5 2.4 30.1 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.2-.4-4.6H24v9.1h12.4c-.5 2.9-2.2 5.4-4.6 7l7.6 5.9c4.4-4.1 6.7-10.1 6.7-17.4z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.4 0-11.7-3.7-13.6-8.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>متابعة بجوجل</button>
     <button type="button" id="reg" class="ghost">إنشاء حساب جديد</button>
   </div>
 </form>

@@ -174,4 +174,9 @@ $('yes').onclick=function(){$('yes').hidden=true;media(offer.video).then(functio
 $('no').onclick=function(){if(peer)sig({type:'end'});end()};
 
 var timer;function start(){$('auth').hidden=true;$('app').hidden=false;v=0;sync();clearInterval(timer);timer=setInterval(sync,1500);syncComposer()}
-theme();if(localStorage.d==='1')dark(true);if(tok)start();
+theme();if(localStorage.d==='1')dark(true);
+(function(){var m=location.hash.match(/gt=([a-f0-9]+)/),q=new URLSearchParams(location.search).get('gerr');
+if(q){autherr(q);history.replaceState(null,'',location.pathname)}
+if(m){localStorage.z=tok=m[1];history.replaceState(null,'',location.pathname)}
+var g=$('gbtn');if(g)g.onclick=function(){location.href='api/google/start'}})();
+if(tok)start();
