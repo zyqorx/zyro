@@ -1,10 +1,36 @@
-// zyroapp server: no packages needed. Node 12+ (13.14 for Windows 7)
+// zyroapp server: no packages needed for the file mode. Node 12+ (13.14 for Windows 7)
+// Data lives in data.json locally, or in Postgres when DATABASE_URL is set (Neon free tier),
+// so a restart on a free host no longer wipes accounts and messages.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const DB=path.join(__dirname,'data.json'),PORT=process.env.PORT||3000;
+const DBURL=(process.env.DATABASE_URL||'').replace(/[?&]channel_binding=[^&]*/,'');
 let db={users:{},chats:{},statuses:[]};
-if(fs.existsSync(DB))db=JSON.parse(fs.readFileSync(DB,'utf8'));
+let pool=null;
+if(!DBURL&&fs.existsSync(DB)){try{db=JSON.parse(fs.readFileSync(DB,'utf8'))}catch(e){console.error('data.json unreadable:',e.message)}}
 const tokens=new Map(),signals=new Map();let ver=1,timer;
-function save(){ver++;clearTimeout(timer);timer=setTimeout(()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)},300)}
+
+async function initStore(){
+  if(!DBURL){console.log('storage: data.json (no DATABASE_URL)');return}
+  const {Pool}=require('pg');
+  pool=new Pool({connectionString:DBURL,ssl:{rejectUnauthorized:false},max:3});
+  await pool.query('create table if not exists zyro_state (id int primary key, doc jsonb not null, updated timestamptz not null default now())');
+  const r=await pool.query('select doc from zyro_state where id=1');
+  if(r.rows.length&&r.rows[0].doc)db=r.rows[0].doc;
+  console.log('storage: postgres, loaded',Object.keys(db.users||{}).length,'users');
+}
+
+function save(){
+  ver++;clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const snap=JSON.stringify(db);
+    if(pool){
+      pool.query('insert into zyro_state (id,doc,updated) values (1,$1::jsonb,now()) on conflict (id) do update set doc=excluded.doc, updated=now()',[snap])
+        .catch(e=>console.error('save failed:',e.message));
+      return;
+    }
+    try{fs.writeFileSync(DB+'.tmp',snap);fs.renameSync(DB+'.tmp',DB)}catch(e){console.error('save failed:',e.message)}
+  },300);
+}
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const user=n=>has(db.users,n)?db.users[n]:null;
 const hash=(p,s)=>crypto.scryptSync(p,s,32).toString('hex');
@@ -48,7 +74,7 @@ status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from
 signal(b,me){const n=b.to;if(!user(n)||!user(me).friends.includes(n)||blocked(me,n))fail('الاتصال للأصدقاء فقط');const q=signals.get(n)||[];q.push({from:me,data:b.data});signals.set(n,q.slice(-10))}
 };
 const types={'.html':'text/html; charset=utf-8','.json':'application/json','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png'};
-http.createServer((req,res)=>{
+const server=http.createServer((req,res)=>{
  const send=(c,o)=>{res.writeHead(c,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(o))};
  if(req.method==='POST'&&req.url.startsWith('/api/')){let body='';
   req.on('data',d=>{body+=d;if(body.length>2e6)req.destroy()});
@@ -57,4 +83,13 @@ http.createServer((req,res)=>{
    send(200,api[name](b,me)||{})}catch(e){send(400,{error:e.user?e.message:'طلب غير صالح'})}});return}
  const f=path.basename(req.url.split('?')[0])||'index.html',p=path.join(__dirname,'public',f);
  if(!fs.existsSync(p))return send(404,{});res.writeHead(200,{'Content-Type':types[path.extname(f)]||'text/plain'});fs.createReadStream(p).pipe(res);
-}).listen(PORT,()=>console.log('zyroapp: http://localhost:'+PORT));
+});
+
+async function boot(){
+  for(let i=0;i<3;i++){
+    try{await initStore();break}
+    catch(e){console.error('db init failed (try '+(i+1)+'):',e.message);await new Promise(r=>setTimeout(r,2000))}
+  }
+  server.listen(PORT,()=>console.log('zyroapp: http://localhost:'+PORT));
+}
+boot();
