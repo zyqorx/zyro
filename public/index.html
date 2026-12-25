@@ -28,7 +28,7 @@ svg{display:block}
 /* ---------- login ---------- */
 #auth{height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px}
 #auth .authwrap{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
-.logo{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}
+.logo{width:96px;height:96px;border-radius:28px;background:linear-gradient(160deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;box-shadow:0 12px 28px rgba(51,144,236,.35)}
 .logo svg{width:52px;height:52px;fill:#fff}
 #auth h1{font-size:28px;text-align:center;letter-spacing:.5px}
 #auth .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:10px}
@@ -51,7 +51,7 @@ svg{display:block}
 
 /* chat rows */
 .row{display:flex;align-items:center;gap:12px;padding:8px 12px;height:72px;cursor:pointer;border-bottom:1px solid var(--line)}
-.row:active{background:var(--hover)}
+.row{transition:background .12s ease}.row:active{background:var(--hover)}
 .row .av{margin:0}
 .av{width:54px;height:54px;border-radius:50%;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:21px;background:var(--accent);overflow:hidden}
 .av.sm{width:40px;height:40px;font-size:16px}
@@ -189,7 +189,7 @@ html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
 
 <form id="auth">
   <div class="authwrap">
-    <div class="logo"><svg viewBox="0 0 24 24"><path d="M2.2 11.4 20.6 4c.9-.3 1.7.5 1.4 1.4l-7.4 18.4c-.3.8-1.5.8-1.8 0l-2.4-6.2-6.2-2.4c-.8-.3-.8-1.5 0-1.8z"/></svg></div>
+    <div class="logo"><svg viewBox="0 0 512 512" aria-label="zyro"><path d="M140 150h232L160 362h212" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h1>zyroapp</h1>
     <p class="sub">سجّل دخولك أو اعمل حساب جديد</p>
     <input id="u" placeholder="اسم المستخدم" autocomplete="username" required>
