@@ -72,6 +72,13 @@ send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('ال
  c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
+react(b,me){const c=chat(me,b.chat);const m=c.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
+ const e=String(b.emoji||'').slice(0,8);if(!e)return;
+ m.r=m.r||{};const l=m.r[e]||[];const i=l.indexOf(me);
+ if(i>-1)l.splice(i,1);else l.push(me);
+ if(l.length)m.r[e]=l;else delete m.r[e];
+ if(!Object.keys(m.r).length)delete m.r;
+ save()},
 signal(b,me){const n=b.to;if(!user(n)||!user(me).friends.includes(n)||blocked(me,n))fail('الاتصال للأصدقاء فقط');const q=signals.get(n)||[];q.push({from:me,data:b.data});signals.set(n,q.slice(-10))}
 };
 // ---- Google sign-in (OAuth 2.0, no packages) ----
