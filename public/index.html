@@ -127,6 +127,16 @@ html[data-dark] .m.me .t{color:#8bb8dd}
 html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
 
 #bar{flex:none;display:flex;align-items:flex-end;gap:8px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+#bar{flex-wrap:wrap}
+#replybar{flex-basis:100%;display:flex;align-items:center;gap:8px;padding:5px 10px;margin:0 2px 2px;background:var(--field);border-radius:12px;border-inline-start:3px solid var(--accent)}
+#replybar[hidden]{display:none}
+#replybar .rb-body{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#replybar .rb-body b{color:var(--accent);font-size:12.5px}
+#replybar .rb-body span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#replybar #rb-x{color:var(--muted);font-size:16px;padding:0 4px;line-height:1}
+.m .q{display:block;font-size:13px;border-inline-start:3px solid var(--accent);background:rgba(0,0,0,.07);border-radius:6px;padding:2px 7px;margin-bottom:3px;max-height:52px;overflow:hidden}
+.m .q b{display:block;color:var(--accent);font-size:12.5px;font-weight:600}
+html[data-dark] .m .q{background:rgba(255,255,255,.07)}
 .composer{flex:1;display:flex;align-items:center;gap:2px;background:var(--field);border-radius:22px;padding:2px 4px;min-width:0}
 .composer .ic{width:36px;height:36px;color:var(--muted)}
 #text{flex:1;height:40px;background:none;font-size:15.5px;padding:0 6px;min-width:0}
@@ -232,6 +242,7 @@ html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
     <div id="msgs"></div>
     <footer id="bar" hidden>
       <input type="file" id="file" accept="image/*" hidden>
+      <div id="replybar" hidden><div class="rb-body"><b id="rb-name"></b><span id="rb-text"></span></div><button id="rb-x" type="button" aria-label="إلغاء الرد">✕</button></div>
       <div class="composer">
         <button id="pic" class="ic" aria-label="إرفاق صورة"><svg viewBox="0 0 24 24"><path d="M16.5 6.5v9a4.5 4.5 0 0 1-9 0V7a3 3 0 0 1 6 0v8.5a1.5 1.5 0 0 1-3 0V8h-1.5v7.5a3 3 0 0 0 6 0V7a4.5 4.5 0 0 0-9 0v8.5a6 6 0 0 0 12 0v-9h-1.5z"/></svg></button>
         <input type="text" id="text" placeholder="رسالة">

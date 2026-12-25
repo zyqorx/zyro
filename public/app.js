@@ -1,4 +1,4 @@
-var $=function(i){return document.getElementById(i)},S=null,tok=localStorage.z,tab='chats',cur=null,v=0,busy=false,filter='';
+var $=function(i){return document.getElementById(i)},S=null,tok=localStorage.z,tab='chats',cur=null,v=0,busy=false,filter='',replyTo=null;
 var I={
 back:'<svg viewBox="0 0 24 24"><path d="M14.7 5.3 20.4 11a1.4 1.4 0 0 1 0 2l-5.7 5.7-1.4-1.4L18 12.7H3.6v-2H18l-4.7-4z"/></svg>',
 phone:'<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1l-2.22 2.2z"/></svg>',
@@ -90,10 +90,13 @@ $('head').innerHTML=h;
 var box=$('msgs'),end=box.scrollHeight-box.scrollTop-box.clientHeight<120;
 if(!c.msgs.length){box.innerHTML='<div class="placeholder">مفيش رسايل. اكتب أول رسالة.</div>';return}
 var parts=[],day='';
+var byId={};c.msgs.forEach(function(x){byId[x.id]=x});
 c.msgs.forEach(function(m){var me=m.from===S.me,d=new Date(m.time).toDateString();
  if(d!==day){day=d;parts.push('<div class="m sys">'+esc(dayLabel(m.time))+'</div>')}
- parts.push('<div class="m'+(me?' me':'')+'"'+(me?' data-a="del" data-x="'+m.id+'"':'')+'>'+
-  (c.group&&!me?'<span class="who">'+esc((S.people[m.from]||{name:m.from}).name)+'</span>':'')+
+ var rp=m.reply?byId[m.reply]:null,q='';
+ if(rp)q='<span class="q"><b>'+esc((S.people[rp.from]||{name:rp.from}).name)+'</b>'+esc((rp.text||'').slice(0,120)||'صورة')+'</span>';
+ parts.push('<div class="m'+(me?' me':'')+'" data-mid="'+m.id+'"'+(me?' data-a="del" data-x="'+m.id+'"':'')+'>'+
+  (c.group&&!me?'<span class="who">'+esc((S.people[m.from]||{name:m.from}).name)+'</span>':'')+q+
   (m.img?'<img src="'+m.img+'">':'')+(m.text?esc(m.text):'')+
   '<span class="t">'+hm(m.time)+(me?' '+I.tick:'')+'</span></div>')});
 box.innerHTML=parts.join('');
@@ -154,9 +157,18 @@ $('scrim').onclick=function(){drawer(false)};
 $('darkBtn').onclick=function(){dark(!document.documentElement.hasAttribute('data-dark'))};
 
 function send(d){if(cur)act('send',Object.assign({chat:cur},d))}
+function startReply(id){if(!cur)return;var m=cur.msgs.filter(function(x){return x.id===id})[0];if(!m)return;
+ replyTo=id;var b=$('replybar');$('rb-name').textContent=(S.people[m.from]||{name:m.from}).name;
+ $('rb-text').textContent=(m.text||'').slice(0,90)||'صورة';if(b)b.hidden=false;if($('text'))$('text').focus()}
+function cancelReply(){replyTo=null;if($('replybar'))$('replybar').hidden=true}
+if($('rb-x'))$('rb-x').onclick=cancelReply;
+(function(){var tmr=null;var box=$('msgs');if(!box)return;
+ box.addEventListener('pointerdown',function(e){var m=e.target.closest('.m');if(!m||!m.dataset.mid)return;
+  tmr=setTimeout(function(){startReply(m.dataset.mid)},480)});
+ ['pointerup','pointerleave','pointercancel','pointermove','scroll'].forEach(function(ev){box.addEventListener(ev,function(){clearTimeout(tmr)},true)});})();
 function syncComposer(){var has=!!$('text').value.trim();$('sendbtn').hidden=!has;$('mic').hidden=has}
 $('text').oninput=syncComposer;
-$('sendbtn').onclick=function(){var t=$('text').value;if(!t.trim())return;send({text:t});$('text').value='';syncComposer();$('text').focus()};
+$('sendbtn').onclick=function(){var t=$('text').value;if(!t.trim())return;send(replyTo?{text:t,reply:replyTo}:{text:t});$('text').value='';cancelReply();syncComposer();$('text').focus()};
 $('text').onkeydown=function(e){if(e.key==='Enter')$('sendbtn').onclick()};
 $('pic').onclick=function(){pick(function(d){send({img:d})})};
 $('mic').onclick=function(){toast('الرسايل الصوتية لسه مش مدعومة')};
