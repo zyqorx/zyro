@@ -61,7 +61,17 @@ jobs:
           ZYRO_KEYSTORE_PASSWORD: zyroapp2026
           ZYRO_KEY_ALIAS: zyroapp
           ZYRO_KEY_PASSWORD: zyroapp2026
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+
+      - name: Build diagnostics
+        if: failure()
+        run: |
+          echo "----- first 40 lines -----"
+          sed -n '1,40p' /tmp/build.log || true
+          echo "----- errors -----"
+          grep -n -iE "what went wrong|error:|failed|Caused by|could not|license|sdk location" /tmp/build.log | head -40 || true
 
       - name: Collect APK
         run: |
