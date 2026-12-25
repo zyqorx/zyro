@@ -157,7 +157,7 @@ $('scrim').onclick=function(){drawer(false)};
 $('darkBtn').onclick=function(){dark(!document.documentElement.hasAttribute('data-dark'))};
 
 function send(d){if(cur)act('send',Object.assign({chat:cur},d))}
-function startReply(id){if(!cur)return;var m=cur.msgs.filter(function(x){return x.id===id})[0];if(!m)return;
+function startReply(id){if(!cur)return;var c=S.chats.filter(function(x){return x.id===cur})[0];if(!c)return;var m=c.msgs.filter(function(x){return x.id===id})[0];if(!m)return;
  replyTo=id;var b=$('replybar');$('rb-name').textContent=(S.people[m.from]||{name:m.from}).name;
  $('rb-text').textContent=(m.text||'').slice(0,90)||'صورة';if(b)b.hidden=false;if($('text'))$('text').focus()}
 function cancelReply(){replyTo=null;if($('replybar'))$('replybar').hidden=true}
