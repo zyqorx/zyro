@@ -144,6 +144,23 @@ html[data-dark] .m.sys{background:rgba(255,255,255,.08)}
 #pinbar .pbt span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pinbar button{color:var(--muted);font-size:15px;padding:0 4px}
 .m .fw{display:block;font-size:12.5px;color:var(--accent);margin-bottom:2px;font-weight:600}
+.stview{position:fixed;inset:0;z-index:70;background:#0b1118;display:flex;flex-direction:column}
+.stbars{display:flex;gap:4px;padding:10px 12px 0}
+.stbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+.stbars i.on{background:#fff}
+.stbars i.done{background:rgba(255,255,255,.75)}
+.sthead{display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff}
+.sthead b{font-size:14.5px}
+.sthead span{font-size:12px;color:rgba(255,255,255,.6)}
+.sthead .stx{margin-inline-start:auto;color:#fff;font-size:18px;padding:0 4px}
+.stbody{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 16px;overflow:hidden}
+.stbody img{max-width:100%;max-height:100%;border-radius:12px}
+.sttext{color:#fff;font-size:26px;line-height:1.5;text-align:center;padding:28px;border-radius:16px;background:linear-gradient(135deg,#2b8fd0,#1f6fa8)}
+.stseen{color:rgba(255,255,255,.75);font-size:12.5px;text-align:center;padding:0 0 18px}
+.stnav{position:absolute;top:0;bottom:0;width:34%;background:transparent}
+.stnav.prev{left:0}
+.stnav.next{right:0}
+.ring.on{box-shadow:0 0 0 2px var(--accent)}
 .m .vm{display:flex;align-items:center;gap:9px;min-width:172px;padding:2px 0}
 .m .vm .pl{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .m .vm .pl svg{width:15px;height:15px;fill:#fff}

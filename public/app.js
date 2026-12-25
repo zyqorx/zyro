@@ -48,8 +48,10 @@ if(tab==='chats'){
 if(tab==='status'){
  h=mrow('stext','حالة نصية','')+mrow('simg','حالة بصورة','');
  if(!S.statuses.length)h+='<div class="empty">مفيش حالات من أصدقائك دلوقتي.</div>';
- S.statuses.slice().reverse().forEach(function(s){var p=S.people[s.from]||{name:s.from};
-  h+='<div class="st"><div class="ring">'+av(p)+'</div><div class="body"><b>'+esc(p.name)+'</b><span class="when">'+esc(when(s.time))+' '+esc(hm(s.time))+'</span>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+(s.img?'<img src="'+s.img+'">':'')+'</div></div>'});
+ var by={};S.statuses.forEach(function(s){(by[s.from]=by[s.from]||[]).push(s)});
+ Object.keys(by).forEach(function(f){var arr=by[f].sort(function(x,y){return x.time-y.time});var last=arr[arr.length-1];var p=S.people[f]||{name:f};
+  var unseen=arr.some(function(s){return !s.seenByMe});
+  h+='<div class="st" data-a="stories" data-x="'+esc(f)+'"><div class="ring'+(unseen?' on':'')+'">'+av(p)+'</div><div class="body"><b>'+esc(p.name)+'</b><span class="when">'+arr.length+' حالة · '+esc(when(last.time))+' '+esc(hm(last.time))+'</span>'+(last.text?'<p>'+esc(last.text)+'</p>':'')+'</div></div>'});
 }
 if(tab==='friends'){
  h=mrow('friend','إرسال طلب صداقة','','<svg viewBox="0 0 24 24"><path d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-9 8h18v-2c0-2.5-3-4.5-9-4.5S6 15.5 6 18v2z"/></svg>');
@@ -103,6 +105,33 @@ function stopRec(){var mc=$('mic');if(mc)mc.className='ic';if(rec&&rec.state!=='
 function rx(m){if(!m.r)return'';var o='';Object.keys(m.r).forEach(function(e){var l=m.r[e]||[];if(!l.length)return;
  o+='<span class="rx'+(l.indexOf(S.me)>-1?' on':'')+'" data-a="react" data-x="'+m.id+'|'+e+'">'+esc(e)+' '+l.length+'</span>'});
  return o?('<span class="rxs">'+o+'</span>'):''}
+var story={who:null,list:[],i:0,timer:null};
+function openStories(from){
+ var list=S.statuses.filter(function(s){return s.from===from}).sort(function(a,b){return a.time-b.time});
+ if(!list.length)return;
+ story={who:from,list:list,i:0,timer:null};
+ var w=document.createElement('div');w.className='stview';w.id='stview';document.body.appendChild(w);
+ drawStory();
+ act('statusSeen',{from:from});
+}
+function drawStory(){
+ var w=document.getElementById('stview');if(!w)return;
+ var s=story.list[story.i];if(!s){closeStories();return}
+ var p=S.people[s.from]||{name:s.from},bars='';
+ story.list.forEach(function(_,k){bars+='<i class="'+(k<story.i?'done':(k===story.i?'on':''))+'"></i>'});
+ w.innerHTML='<div class="stbars">'+bars+'</div>'+
+  '<div class="sthead">'+av(p,'sm')+'<b>'+esc(p.name)+'</b><span>'+esc(hm(s.time))+'</span><button class="stx" aria-label="إغلاق">✕</button></div>'+
+  '<div class="stbody">'+(s.img?'<img src="'+s.img+'">':'<div class="sttext">'+esc(s.text||'')+'</div>')+'</div>'+
+  (s.from===S.me?'<div class="stseen">'+((s.seenCount||0)+' شاهد')+'</div>':'')+
+  '<button class="stnav prev" aria-label="السابق"></button><button class="stnav next" aria-label="التالي"></button>';
+ w.querySelector('.stx').onclick=closeStories;
+ w.querySelector('.next').onclick=function(){nextStory(1)};
+ w.querySelector('.prev').onclick=function(){nextStory(-1)};
+ clearTimeout(story.timer);
+ story.timer=setTimeout(function(){nextStory(1)},5000);
+}
+function nextStory(d){story.i+=d;if(story.i<0||story.i>=story.list.length){closeStories();return}drawStory()}
+function closeStories(){clearTimeout(story.timer);var w=document.getElementById('stview');if(w)w.remove()}
 function reactSheet(id){var it=['👍','❤️','😂','😮','😢','🙏'].map(function(e){return{label:e,a:'react',x:id+'|'+e}});
  it.push({label:'رد على الرسالة',a:'replyTo',x:id});
  it.push({label:'تحويل',a:'forward',x:id});it.push({label:'تثبيت الرسالة',a:'pinMsg',x:id});
@@ -172,6 +201,7 @@ add:function(x){sheetInput('إضافة عضو','يوزر الصديق',function(
 leave:function(x){sheet('الخروج من الجروب',[{label:'متأكد؟ اخرج',a:'leaveYes',x:x,danger:true}])},
 leaveYes:function(x){cur=null;act('leave',{chat:x})},
 react:function(x){var p=String(x).split('|');act('react',{chat:cur,id:p[0],emoji:p[1]})},
+stories:function(x){openStories(x)},
 play:function(x){playVoice(x)},
 forward:function(x){var it=S.chats.map(function(c){return{label:title(c),a:'fwdTo',x:x+'|'+c.id}});sheet('تحويل إلى',it)},
 fwdTo:function(x){var p=String(x).split('|');act('fwd',{chat:cur,id:p[0],to:p[1]}).then(function(j){if(j)toast('اتحوّلت')})},
