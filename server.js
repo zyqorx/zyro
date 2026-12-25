@@ -35,6 +35,7 @@ const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const user=n=>has(db.users,n)?db.users[n]:null;
 const hash=(p,s)=>crypto.scryptSync(p,s,32).toString('hex');
 const img=s=>typeof s==='string'&&s.length<1500000&&/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)?s:'';
+const aud=s=>typeof s==='string'&&s.length<1600000&&/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(s)?s:'';
 const txt=(s,n)=>String(s||'').trim().slice(0,n||2000);
 const blocked=(a,b)=>user(a).blocked.includes(b)||user(b).blocked.includes(a);
 function fail(m){const e=new Error(m);e.user=true;throw e}
@@ -67,9 +68,9 @@ group(b,me){const m=(Array.isArray(b.members)?b.members:[]).filter(n=>user(me).f
  const id='g'+crypto.randomBytes(6).toString('hex');db.chats[id]={id,group:true,name:txt(b.name,40)||'جروب',owner:me,members:[me,...new Set(m)],msgs:[]};save();return{id}},
 add(b,me){const c=chat(me,b.chat);if(!c.group||c.owner!==me)fail('بس صاحب الجروب يضيف');if(!user(me).friends.includes(b.user)||blocked(me,b.user))fail('تقدر تضيف أصدقاءك فقط');if(!c.members.includes(b.user))c.members.push(b.user);save()},
 leave(b,me){const c=chat(me,b.chat);if(!c.group)return;c.members=c.members.filter(x=>x!==me);if(c.owner===me)c.owner=c.members[0];if(!c.members.length)delete db.chats[c.id];save()},
-send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('المحادثة محظورة');const t=txt(b.text),i=img(b.img);if(!t&&!i)return;
+send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('المحادثة محظورة');const t=txt(b.text),i=img(b.img),a=aud(b.aud);if(!t&&!i&&!a)return;
  const rp=b.reply&&c.msgs.some(x=>x.id===b.reply)?b.reply:null;
- c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
+ c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),aud:a||undefined,dur:a?Math.max(0,Math.min(600,Number(b.dur)||0)):undefined,reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({from:me,text:t,img:i,time:Date.now()});save()},
 fwd(b,me){const src=chat(me,b.chat),dst=chat(me,b.to);const m=src.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
