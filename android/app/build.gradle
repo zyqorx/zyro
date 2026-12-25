@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application' version '8.1.4'
+}
+
+def ksPath = System.getenv("ZYRO_KEYSTORE")
+def ksPass = System.getenv("ZYRO_KEYSTORE_PASSWORD") ?: "zyroapp2026"
+def ksAlias = System.getenv("ZYRO_KEY_ALIAS") ?: "zyroapp"
+def ksKeyPass = System.getenv("ZYRO_KEY_PASSWORD") ?: ksPass
+
+android {
+    namespace 'com.zyroapp.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.zyroapp.app"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+                storeType "JKS"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (ksPath) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
