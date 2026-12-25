@@ -7,7 +7,7 @@ const DBURL=(process.env.DATABASE_URL||'').replace(/[?&]channel_binding=[^&]*/,'
 let db={users:{},chats:{},statuses:[]};
 let pool=null;
 if(!DBURL&&fs.existsSync(DB)){try{db=JSON.parse(fs.readFileSync(DB,'utf8'))}catch(e){console.error('data.json unreadable:',e.message)}}
-const tokens=new Map(),signals=new Map();let ver=1,timer;
+const tokens=new Map(),signals=new Map(),presence=new Map();let ver=1,timer;
 
 async function initStore(){
  if(!DBURL){console.log('storage: data.json (no DATABASE_URL)');return}
@@ -49,7 +49,7 @@ register(b){const n=txt(b.username,20).toLowerCase(),p=String(b.password||'');
  db.users[n]={salt,pass:hash(p,salt),name:n,avatar:'',open:true,friends:[],requests:[],blocked:[]};save();return login(n)},
 login(b){const n=txt(b.username,20).toLowerCase(),u=user(n);if(!u||hash(String(b.password||''),u.salt)!==u.pass)fail('اليوزر أو كلمة السر غلط');return login(n)},
 sync(b,me){const sig=signals.get(me)||[];signals.delete(me);if(b.v===ver)return{v:ver,signals:sig};
- const u=user(me),pub=n=>({username:n,name:user(n).name,avatar:user(n).avatar}),seen=new Set([me,...u.friends,...u.requests,...u.blocked]);
+ const u=user(me),pub=n=>{const p=user(n),at=presence.get(n)||0;return{username:n,name:p.name,avatar:p.avatar,seenAt:at,online:Date.now()-at<70000}},seen=new Set([me,...u.friends,...u.requests,...u.blocked]);
  const chats=Object.values(db.chats).filter(c=>c.members.includes(me));chats.forEach(c=>c.members.forEach(m=>seen.add(m)));
  const people={};seen.forEach(n=>people[n]=pub(n));
  db.statuses=db.statuses.filter(s=>Date.now()-s.time<864e5);
@@ -77,7 +77,7 @@ send(b,me){const c=chat(me,b.chat);if(c.chan&&c.owner!==me)fail('القنوات:
  c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),aud:a||undefined,dur:a?Math.max(0,Math.min(600,Number(b.dur)||0)):undefined,reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
 status(b,me){const t=txt(b.text,200),i=img(b.img);if(t||i)db.statuses.push({id:crypto.randomBytes(6).toString('hex'),from:me,text:t,img:i,time:Date.now(),seen:[]});save()},
-statusSeen(b,me){const f=txt(b.from,20).toLowerCase();if(f!==me&&!user(me).friends.includes(f))return;
+statusSeen(b,me){const f=txt(b.from,20).toLowerCase();if(f===me)return{seen:0};if(!user(me).friends.includes(f))return;
  let n=0;db.statuses.forEach(s=>{if(s.from!==f)return;s.seen=s.seen||[];if(s.seen.indexOf(me)<0){s.seen.push(me);n++}});if(n)save();return{seen:n}},
 fwd(b,me){const src=chat(me,b.chat),dst=chat(me,b.to);const m=src.msgs.filter(x=>x.id===b.id)[0];if(!m)fail('الرسالة غير موجودة');
  if(!m.text&&!m.img)return;
@@ -134,7 +134,7 @@ const server=http.createServer((req,res)=>{
  if(req.method==='POST'&&req.url.startsWith('/api/')){let body='';
  req.on('data',d=>{body+=d;if(body.length>2e6)req.destroy()});
  req.on('end',()=>{try{const name=req.url.slice(5),b=JSON.parse(body||'{}');if(!has(api,name))return send(404,{});
- const me=tokens.get(b.token);if(name!=='login'&&name!=='register'&&!me)return send(401,{error:'سجّل دخولك'});
+ const me=tokens.get(b.token);if(name!=='login'&&name!=='register'&&!me)return send(401,{error:'سجّل دخولك'});if(me)presence.set(me,Date.now());
  send(200,api[name](b,me)||{})}catch(e){send(400,{error:e.user?e.message:'طلب غير صالح'})}});return}
  const gurl=req.url.split('?')[0];
  if(req.method==='GET'&&gurl==='/api/google/start'){
