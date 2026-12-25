@@ -43,18 +43,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
-          name: zyroapp 1.0.0 - Windows 7, 8, 10, 11
+          name: zyroapp 1.0.0 - Windows 7-11 and Android
           body: |
-            zyroapp for Windows, built with Electron 22 (the last version that still runs on Windows 7 and 8).
+            zyroapp apps. Both open the live site at https://zyro-4jah.onrender.com, so they show the same accounts and messages as the browser.
 
-            Download and run one file:
-            - `zyroapp-1.0.0-portable-x64.exe` - 64-bit Windows 10 or 11, and 64-bit Windows 7 or 8. Just double-click it, nothing gets installed.
-            - `zyroapp-1.0.0-portable-ia32.exe` - 32-bit Windows 7, 8, 10 or 11. Same thing, for older 32-bit machines.
-            - `zyroapp-1.0.0-setup-x64.exe` - normal installer with a Start menu shortcut, if you prefer that.
+            **Android** - `zyroapp-1.0.0-android.apk`
+            Open this link on the phone, download the file, then tap it to install. Android will warn that the file comes from outside the Play Store: allow "Install unknown apps" for the browser or file manager you used, then tap Install. It opens full screen with the zyroapp icon and no address bar. Needs Android 5.0 or newer.
 
-            The window opens the live app at https://zyro-4jah.onrender.com, so it shows the same accounts and messages as the site.
+            **Windows** - built with Electron 22, the last version that still runs on Windows 7 and 8.
+            - `zyroapp-1.0.0-portable-x64.exe` - 64-bit Windows 10 or 11, and 64-bit Windows 7 or 8. Double-click it, nothing gets installed.
+            - `zyroapp-1.0.0-portable-ia32.exe` - the same for 32-bit machines.
+            - `zyroapp-1.0.0-setup-x64.exe` - normal installer with a Start menu shortcut.
 
-            The file is not code-signed, so Windows SmartScreen may warn the first time. Choose "More info" then "Run anyway".
+            The Windows file is not code-signed, so SmartScreen may warn the first time. Choose "More info" then "Run anyway".
           files: |
             electron/dist/zyroapp-*-portable-x64.exe
             electron/dist/zyroapp-*-portable-ia32.exe
