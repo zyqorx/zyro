@@ -48,11 +48,16 @@ jobs:
           KEY_B64: ${{ secrets.ZYRO_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEY_B64" ]; then
-            printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/zyroapp.jks"
-            echo "ZYRO_KEYSTORE=$RUNNER_TEMP/zyroapp.jks" >> "$GITHUB_ENV"
-            echo "Signing key ready."
+            printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/zyroapp.jks" || true
+            ls -la "$RUNNER_TEMP/zyroapp.jks"
+            if keytool -list -keystore "$RUNNER_TEMP/zyroapp.jks" -storepass zyroapp2026 -alias zyroapp > /dev/null 2>&1; then
+              echo "ZYRO_KEYSTORE=$RUNNER_TEMP/zyroapp.jks" >> "$GITHUB_ENV"
+              echo "Signing key OK."
+            else
+              echo "::warning title=signing::The stored signing key could not be read, so this APK is debug-signed."
+            fi
           else
-            echo "No signing key secret found; the APK will be debug-signed."
+            echo "::warning title=signing::No signing key secret, so this APK is debug-signed."
           fi
 
       - name: Build APK
@@ -68,10 +73,18 @@ jobs:
       - name: Build diagnostics
         if: failure()
         run: |
-          echo "----- first 40 lines -----"
-          sed -n '1,40p' /tmp/build.log || true
-          echo "----- errors -----"
-          grep -n -iE "what went wrong|error:|failed|Caused by|could not|license|sdk location" /tmp/build.log | head -40 || true
+          echo "----- first 30 lines -----"
+          sed -n '1,30p' /tmp/build.log || true
+          echo "----- gradle failure block -----"
+          awk '/FAILURE: Build failed/{f=1} f{print} f&&++n>30{exit}' /tmp/build.log > /tmp/why.txt || true
+          cat /tmp/why.txt || true
+          while IFS= read -r line; do
+            echo "::error title=gradle::$line"
+          done < /tmp/why.txt
+          echo "----- compile errors -----"
+          grep -n -E "^e: |error: |ERROR:" /tmp/build.log | head -10 | while IFS= read -r line; do
+            echo "::error title=compile::$line"
+          done
 
       - name: Collect APK
         run: |
