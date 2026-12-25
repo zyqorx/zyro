@@ -183,6 +183,31 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(START_URL);
+        handleAuthIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
+    }
+
+    private void handleAuthIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri u = intent.getData();
+        if (!"zyroapp".equals(u.getScheme()) || !"auth".equals(u.getHost())) return;
+        String frag = u.getFragment();
+        if (frag == null) frag = u.getQuery();
+        if (frag == null) return;
+        if (frag.startsWith("gt=")) {
+            String token = frag.substring(3);
+            if (token.matches("[a-f0-9]{20,80}") && web != null) {
+                web.loadUrl(START_URL + "/#gt=" + token);
+            }
+        } else if (frag.startsWith("gerr=")) {
+            Toast.makeText(this, "تعذر الدخول بجوجل، جرّب تاني", Toast.LENGTH_LONG).show();
+        }
     }
 
     private LinearLayout buildErrorBox() {
@@ -232,6 +257,17 @@ public class MainActivity extends Activity {
     private boolean handleUrl(String url) {
         Uri uri = Uri.parse(url);
         String host = uri.getHost();
+        if (url != null && url.startsWith(START_URL + "/api/google/start")) {
+            String sep = url.indexOf('?') > -1 ? "&" : "?";
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url + sep + "app=1"));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignored) {
+                Toast.makeText(MainActivity.this, "محتاج متصفح لتسجيل الدخول بجوجل", Toast.LENGTH_LONG).show();
+            }
+            return true;
+        }
         if (host != null && (host.equals(HOST) || host.endsWith(".onrender.com"))) {
             return false; // keep inside the app
         }
