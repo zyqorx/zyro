@@ -64,11 +64,13 @@ answer(b,me){const u=user(me),n=b.user;if(!u.requests.includes(n))return;u.reque
  if(b.ok&&!blocked(me,n)){u.friends.push(n);user(n).friends.push(me);const id=[me,n].sort().join('-');
  if(!has(db.chats,id))db.chats[id]={id,group:false,members:[me,n],msgs:[]}}save()},
 block(b,me){const u=user(me);if(!user(b.user)||b.user===me)return;u.blocked=u.blocked.filter(x=>x!==b.user);if(b.on)u.blocked.push(b.user);u.requests=u.requests.filter(x=>x!==b.user);save()},
+chan(b,me){const id='c'+crypto.randomBytes(6).toString('hex');
+ db.chats[id]={id,group:true,chan:true,name:txt(b.name,40)||'قناة',owner:me,members:[me],msgs:[]};save();return{id}},
 group(b,me){const m=(Array.isArray(b.members)?b.members:[]).filter(n=>user(me).friends.includes(n)&&!blocked(me,n));
  const id='g'+crypto.randomBytes(6).toString('hex');db.chats[id]={id,group:true,name:txt(b.name,40)||'جروب',owner:me,members:[me,...new Set(m)],msgs:[]};save();return{id}},
 add(b,me){const c=chat(me,b.chat);if(!c.group||c.owner!==me)fail('بس صاحب الجروب يضيف');if(!user(me).friends.includes(b.user)||blocked(me,b.user))fail('تقدر تضيف أصدقاءك فقط');if(!c.members.includes(b.user))c.members.push(b.user);save()},
 leave(b,me){const c=chat(me,b.chat);if(!c.group)return;c.members=c.members.filter(x=>x!==me);if(c.owner===me)c.owner=c.members[0];if(!c.members.length)delete db.chats[c.id];save()},
-send(b,me){const c=chat(me,b.chat);if(!c.group&&blocked(...c.members))fail('المحادثة محظورة');const t=txt(b.text),i=img(b.img),a=aud(b.aud);if(!t&&!i&&!a)return;
+send(b,me){const c=chat(me,b.chat);if(c.chan&&c.owner!==me)fail('القنوات: صاحب القناة فقط يرسل');if(!c.group&&blocked(...c.members))fail('المحادثة محظورة');const t=txt(b.text),i=img(b.img),a=aud(b.aud);if(!t&&!i&&!a)return;
  const rp=b.reply&&c.msgs.some(x=>x.id===b.reply)?b.reply:null;
  c.msgs.push({id:crypto.randomBytes(8).toString('hex'),from:me,text:t,img:i,time:Date.now(),aud:a||undefined,dur:a?Math.max(0,Math.min(600,Number(b.dur)||0)):undefined,reply:rp||undefined});c.msgs=c.msgs.slice(-500);save()},
 del(b,me){const c=chat(me,b.chat);c.msgs=c.msgs.filter(m=>!(m.id===b.id&&m.from===me));save()},
